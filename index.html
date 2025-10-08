@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Story Video Generator</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-video"></i> YouTube Story Video Generator</h1>
+            <p>Automate the creation of compelling 20 minute story videos with AI</p>
+        </header>
+
+        <main class="main-content">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="videoTitle">Video Title</label>
+                    <input type="text" id="videoTitle" placeholder="Enter your video title (e.g., 'The Mysterious Camera Found in the Abandoned Mine')" />
+                </div>
+                <div class="input-group">
+                    <label for="storyPrompt">Story Style & Prompt (Optional)</label>
+                    <textarea id="storyPrompt" placeholder="Describe the style, tone, or specific elements you want in your story (e.g., 'Mysterious, dark atmosphere with supernatural elements', 'Light-hearted adventure with humor', 'Historical mystery with period details')" rows="3"></textarea>
+                </div>
+                <button id="generateBtn" class="generate-btn">
+                    <i class="fas fa-magic"></i>
+                    Generate Story Video
+                </button>
+            </div>
+
+            <div class="progress-section" id="progressSection" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Starting generation...</div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="result-card">
+                    <h3><i class="fas fa-scroll"></i> Generated Script</h3>
+                    <div class="script-content" id="scriptContent"></div>
+                    <button class="download-btn" id="downloadScriptBtn">
+                        <i class="fas fa-download"></i> Download Script
+                    </button>
+                </div>
+
+                <div class="result-card">
+                    <h3><i class="fas fa-microphone"></i> Voice Over</h3>
+                    <div class="audio-player" id="audioPlayer" style="display: none;">
+                        <audio controls id="audioElement"></audio>
+                    </div>
+                    <div class="audio-status" id="audioStatus">Generating voice over...</div>
+                    <button class="download-btn" id="downloadAudioBtn" style="display: none;">
+                        <i class="fas fa-download"></i> Download Audio
+                    </button>
+                </div>
+
+                <div class="result-card">
+                    <h3><i class="fas fa-image"></i> Story Image</h3>
+                    <div class="image-container" id="imageContainer" style="display: none;">
+                        <img id="storyImage" alt="Generated story image" />
+                    </div>
+                    <div class="image-status" id="imageStatus">Generating story image...</div>
+                    <button class="download-btn" id="downloadImageBtn" style="display: none;">
+                        <i class="fas fa-download"></i> Download Image
+                    </button>
+                </div>
+            </div>
+
+            <div class="error-section" id="errorSection" style="display: none;">
+                <div class="error-card">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Error</h3>
+                    <div class="error-message" id="errorMessage"></div>
+                    <button class="retry-btn" id="retryBtn">
+                        <i class="fas fa-redo"></i> Try Again
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>Powered by Replicate AI APIs • Claude 3.7 Sonnet • Minimax • ByteDance/Seedream-4</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

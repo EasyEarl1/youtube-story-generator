@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test - YouTube Story Video Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .loading {
+            color: #856404;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 API Connection Test</h1>
+        <p>This page helps you test your Replicate API connection and verify that all models are working correctly.</p>
+        
+        <div class="test-section">
+            <h3>1. API Token Test</h3>
+            <button class="test-button" onclick="testAPIToken()">Test API Connection</button>
+            <div id="tokenResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Script Generation Test</h3>
+            <button class="test-button" onclick="testScriptGeneration()">Test Script Generation</button>
+            <div id="scriptResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Voice Generation Test</h3>
+            <button class="test-button" onclick="testVoiceGeneration()">Test Voice Generation</button>
+            <div id="voiceResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Image Generation Test</h3>
+            <button class="test-button" onclick="testImageGeneration()">Test Image Generation</button>
+            <div id="imageResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>5. Full Workflow Test</h3>
+            <button class="test-button" onclick="testFullWorkflow()">Test Complete Workflow</button>
+            <div id="workflowResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="index.html" style="background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Back to Main App</a>
+        </div>
+    </div>
+
+    <script>
+        // API configuration now uses backend proxy
+        const API_BASE_URL = 'http://localhost:3002/api';
+
+        async function testAPIToken() {
+            const resultDiv = document.getElementById('tokenResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = 'Testing API connection...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/test-connection`);
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success) {
+                        const account = result.data;
+                        resultDiv.className = 'result success';
+                        resultDiv.textContent = `✅ API Connection Successful!\n\nAccount: ${account.username || 'N/A'}\nRemaining Credits: ${account.credits_remaining || 'N/A'}`;
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ API Connection Failed:\n${error.message}`;
+            }
+        }
+
+        async function testScriptGeneration() {
+            const resultDiv = document.getElementById('scriptResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = 'Testing script generation...';
+
+            try {
+                const response = await callReplicateAPI({
+                    version: "meta/llama-3-70b-instruct",
+                    input: {
+                        prompt: "Write a short 30-second story about a mysterious camera found in an abandoned mine.",
+                        max_new_tokens: 200,
+                        temperature: 0.8
+                    }
+                });
+
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Script Generation Successful!\n\nGenerated Script:\n${response.output.join('')}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Script Generation Failed:\n${error.message}`;
+            }
+        }
+
+        async function testVoiceGeneration() {
+            const resultDiv = document.getElementById('voiceResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = 'Testing voice generation...';
+
+            try {
+                const response = await callReplicateAPI({
+                    version: "minimax/speech-02-turbo",
+                    input: {
+                        text: "This is a test of the voice generation system.",
+                        voice_id: "female_01",
+                        speed: 1.0,
+                        emotion: "neutral"
+                    }
+                });
+
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Voice Generation Successful!\n\nAudio URL: ${response.output}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Voice Generation Failed:\n${error.message}`;
+            }
+        }
+
+        async function testImageGeneration() {
+            const resultDiv = document.getElementById('imageResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = 'Testing image generation...';
+
+            try {
+                const response = await callReplicateAPI({
+                    version: "stability-ai/stable-diffusion-xl-base-1.0",
+                    input: {
+                        prompt: "A mysterious camera in an abandoned mine, cinematic lighting, dramatic atmosphere",
+                        width: 512,
+                        height: 512,
+                        num_inference_steps: 20,
+                        guidance_scale: 7.5,
+                        scheduler: "K_EULER"
+                    }
+                });
+
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Image Generation Successful!\n\nImage URL: ${response.output[0]}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Image Generation Failed:\n${error.message}`;
+            }
+        }
+
+        async function testFullWorkflow() {
+            const resultDiv = document.getElementById('workflowResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.textContent = 'Testing complete workflow...\n\nStep 1: Generating script...';
+
+            try {
+                // Step 1: Script
+                const scriptResponse = await callReplicateAPI({
+                    version: "meta/llama-3-70b-instruct",
+                    input: {
+                        prompt: "Write a short story about a mysterious camera found in an abandoned mine.",
+                        max_new_tokens: 300,
+                        temperature: 0.8
+                    }
+                });
+                
+                const script = scriptResponse.output.join('');
+                resultDiv.textContent += ` ✅\nStep 2: Generating voice...`;
+
+                // Step 2: Voice
+                const voiceResponse = await callReplicateAPI({
+                    version: "minimax/speech-02-turbo",
+                    input: {
+                        text: script.substring(0, 200), // Limit text for test
+                        voice_id: "female_01",
+                        speed: 1.0,
+                        emotion: "neutral"
+                    }
+                });
+
+                resultDiv.textContent += ` ✅\nStep 3: Generating image...`;
+
+                // Step 3: Image
+                const imageResponse = await callReplicateAPI({
+                    version: "stability-ai/stable-diffusion-xl-base-1.0",
+                    input: {
+                        prompt: "A mysterious camera in an abandoned mine, cinematic lighting",
+                        width: 512,
+                        height: 512,
+                        num_inference_steps: 20,
+                        guidance_scale: 7.5,
+                        scheduler: "K_EULER"
+                    }
+                });
+
+                resultDiv.className = 'result success';
+                resultDiv.textContent += ` ✅\n\n🎉 Full Workflow Test Successful!\n\nScript: ${script.substring(0, 100)}...\nVoice URL: ${voiceResponse.output}\nImage URL: ${imageResponse.output[0]}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Full Workflow Test Failed:\n${error.message}`;
+            }
+        }
+
+        async function callReplicateAPI(payload) {
+            const response = await fetch(`${API_BASE_URL}/predictions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `API Error: ${response.status}`);
+            }
+
+            const result = await response.json();
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            const prediction = result.data;
+            return await pollForCompletion(prediction.id);
+        }
+
+        async function pollForCompletion(predictionId) {
+            const maxAttempts = 30; // 2.5 minutes max for tests
+            let attempts = 0;
+
+            while (attempts < maxAttempts) {
+                const response = await fetch(`${API_BASE_URL}/predictions/${predictionId}`);
+
+                if (!response.ok) {
+                    throw new Error(`Failed to check prediction status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+
+                const prediction = result.data;
+
+                if (prediction.status === 'succeeded') {
+                    return prediction;
+                } else if (prediction.status === 'failed') {
+                    throw new Error(`Prediction failed: ${prediction.error || 'Unknown error'}`);
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                attempts++;
+            }
+
+            throw new Error('Prediction timed out after 2.5 minutes');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "name": "youtube-story-video-generator",
+  "version": "1.0.0",
+  "description": "A web application that automates the creation of compelling 3-minute YouTube story videos using AI",
+  "main": "index.html",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "serve": "python -m http.server 8080",
+    "test": "node server.js"
+  },
+  "keywords": [
+    "youtube",
+    "story",
+    "video",
+    "ai",
+    "automation",
+    "replicate",
+    "gpt-4",
+    "minimax",
+    "nanobanan"
+  ],
+  "author": "YouTube Story Video Generator",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "live-server": "^1.2.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/youtube-story-video-generator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/youtube-story-video-generator/issues"
+  },
+  "homepage": "https://github.com/yourusername/youtube-story-video-generator#readme"
+}

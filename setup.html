@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Guide - YouTube Story Video Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .step {
+            background: #f8fafc;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #374151;
+        }
+        .code {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .warning {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .center {
+            text-align: center;
+            margin: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Setup Guide</h1>
+        
+        <div class="step">
+            <h3>Step 1: Get Your Replicate API Token</h3>
+            <p>1. Go to <a href="https://replicate.com" target="_blank">replicate.com</a></p>
+            <p>2. Create an account or sign in</p>
+            <p>3. Navigate to <strong>Account Settings</strong> → <strong>API Tokens</strong></p>
+            <p>4. Click <strong>"Create Token"</strong></p>
+            <p>5. Copy your token (it starts with <code>r8_</code>)</p>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Configure the Application</h3>
+            <p>1. Open <code>script.js</code> in a text editor</p>
+            <p>2. Find this line:</p>
+            <div class="code">const REPLICATE_API_TOKEN = 'your_replicate_api_token_here';</div>
+            <p>3. Replace <code>'your_replicate_api_token_here'</code> with your actual token:</p>
+            <div class="code">const REPLICATE_API_TOKEN = 'r8_your_actual_token_here';</div>
+            <p>4. Save the file</p>
+        </div>
+
+        <div class="warning">
+            <strong>⚠️ Important:</strong> Never share your API token publicly. Keep it secure and don't commit it to version control.
+        </div>
+
+        <div class="step">
+            <h3>Step 3: Run the Application</h3>
+            <p><strong>Option A - Simple (Recommended):</strong></p>
+            <p>Just open <code>index.html</code> in your web browser</p>
+            
+            <p><strong>Option B - Local Server:</strong></p>
+            <p>If you have Python installed, run:</p>
+            <div class="code">python -m http.server 8080</div>
+            <p>Then visit: <a href="http://localhost:8080">http://localhost:8080</a></p>
+        </div>
+
+        <div class="step">
+            <h3>Step 4: Test the Application</h3>
+            <p>1. Enter a video title like: <code>"The Mysterious Camera Found in the Abandoned Mine"</code></p>
+            <p>2. Click <strong>"Generate Story Video"</strong></p>
+            <p>3. Wait 2-5 minutes for generation to complete</p>
+            <p>4. Download your script, voice over, and image!</p>
+        </div>
+
+        <div class="success">
+            <strong>✅ You're all set!</strong> The application will now generate compelling 3-minute YouTube story videos using AI.
+        </div>
+
+        <div class="center">
+            <a href="index.html" class="btn">Start Creating Videos</a>
+        </div>
+
+        <div class="step">
+            <h3>💡 Pro Tips</h3>
+            <ul>
+                <li><strong>Title Ideas:</strong> "The Diary That Revealed a 50-Year Secret", "The Voice Recording That Changed Everything"</li>
+                <li><strong>Generation Time:</strong> Each video takes 2-5 minutes depending on API load</li>
+                <li><strong>Costs:</strong> Each generation uses Replicate credits - check their pricing</li>
+                <li><strong>Quality:</strong> Results may vary based on the AI models and your input</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>🔧 Troubleshooting</h3>
+            <p><strong>Error: "Please configure your Replicate API token"</strong></p>
+            <p>→ Make sure you've updated the token in script.js</p>
+            
+            <p><strong>Error: "API Error: 401"</strong></p>
+            <p>→ Check that your API token is correct and valid</p>
+            
+            <p><strong>Generation fails or times out</strong></p>
+            <p>→ Check your internet connection and Replicate account credits</p>
+        </div>
+    </div>
+</body>
+</html>
