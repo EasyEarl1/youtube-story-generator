@@ -103,6 +103,36 @@ app.get('/api/predictions/:id', async (req, res) => {
     }
 });
 
+// Upload custom image endpoint
+app.post('/api/upload-image', async (req, res) => {
+    try {
+        const { imageData, timestamp, index } = req.body;
+        
+        // Create temp directory if needed
+        const tempDir = path.join(__dirname, 'temp');
+        await fs.mkdir(tempDir, { recursive: true });
+        
+        // Decode base64 and save
+        const base64Data = imageData.split(',')[1];
+        const imageBuffer = Buffer.from(base64Data, 'base64');
+        const imagePath = path.join(tempDir, `image_${timestamp}_${index}.jpg`);
+        
+        await fs.writeFile(imagePath, imageBuffer);
+        
+        res.json({
+            success: true,
+            localPath: imagePath,
+            imageUrl: imageData
+        });
+    } catch (error) {
+        console.error('Image upload error:', error);
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 // Generate multiple images for review endpoint
 app.post('/api/generate-images', async (req, res) => {
     try {
@@ -136,10 +166,12 @@ app.post('/api/generate-images', async (req, res) => {
                     body: JSON.stringify({
                         input: {
                             prompt: imagePrompt,
+                            size: "custom",
                             width: 1920,
                             height: 1080,
-                            num_inference_steps: 50,
-                            guidance_scale: 7.5
+                            aspect_ratio: "16:9",
+                            max_images: 1,
+                            sequential_image_generation: "disabled"
                         }
                     })
                 });
@@ -169,7 +201,7 @@ app.post('/api/generate-images', async (req, res) => {
 
                 const imageUrl = prediction.output[0];
                 const imagePath = path.join(tempDir, `image_${timestamp}_${i}.jpg`);
-                await downloadFile(imageUrl, imagePath);
+        await downloadFile(imageUrl, imagePath);
                 
                 images.push({
                     index: i,
@@ -202,7 +234,7 @@ app.post('/api/generate-images', async (req, res) => {
 // Video generation endpoint (now with multiple images)
 app.post('/api/generate-video', async (req, res) => {
     try {
-        const { images, audioUrl, script, title, timestamp } = req.body;
+        const { images, audioUrl, audioSegments, script, title, timestamp } = req.body;
         
         console.log('Starting multi-image video generation...');
         
@@ -218,9 +250,31 @@ app.post('/api/generate-video', async (req, res) => {
         const outputPath = path.join(tempDir, `video_${videoTimestamp}.mp4`);
         const audioPath = path.join(tempDir, `audio_${videoTimestamp}.wav`);
         
-        // Download audio
-        console.log('Downloading audio...');
+        // Handle audio - either concatenate segments or use single URL
+        if (audioSegments && audioSegments.length > 1) {
+            // Multiple audio segments - concatenate on server
+            console.log(`Concatenating ${audioSegments.length} audio segments...`);
+            await concatenateAudioFiles(audioSegments, audioPath);
+        } else if (audioUrl) {
+            // Single audio file
+            console.log('Processing single audio file...');
+            if (audioUrl.startsWith('data:')) {
+                // Data URL
+                console.log('Saving data URL audio...');
+                const base64Data = audioUrl.split(',')[1];
+                const audioBuffer = Buffer.from(base64Data, 'base64');
+                await fs.writeFile(audioPath, audioBuffer);
+                console.log(`Audio saved: ${audioBuffer.length} bytes`);
+            } else if (audioUrl.startsWith('http://') || audioUrl.startsWith('https://')) {
+                // HTTP URL
+                console.log('Downloading audio...');
         await downloadFile(audioUrl, audioPath);
+            } else {
+                throw new Error(`Invalid audio format. Please refresh and try again.`);
+            }
+        } else {
+            throw new Error('No audio provided');
+        }
         
         // Get audio duration
         const duration = await getAudioDuration(audioPath);
@@ -230,15 +284,21 @@ app.post('/api/generate-video', async (req, res) => {
         console.log('Generating video with multiple images...');
         await generateMultiImageVideo(images, audioPath, duration, outputPath);
         
-        // Read the video file
-        const videoBuffer = await fs.readFile(outputPath);
-        const videoBase64 = videoBuffer.toString('base64');
+        // Move final video to output folder (permanent storage)
+        const outputDir = path.join(__dirname, 'output');
+        await fs.mkdir(outputDir, { recursive: true });
         
-        // Clean up temp files
+        const videoFilename = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${videoTimestamp}.mp4`;
+        const finalVideoPath = path.join(outputDir, videoFilename);
+        
+        console.log('Moving video to output folder...');
+        await fs.rename(outputPath, finalVideoPath);
+        console.log(`Video saved to: ${finalVideoPath}`);
+        
+        // Clean up temp files (but keep final video in output folder)
         setTimeout(async () => {
             try {
                 await fs.unlink(audioPath);
-                await fs.unlink(outputPath);
                 // Clean up image files
                 for (const image of images) {
                     try {
@@ -254,8 +314,8 @@ app.post('/api/generate-video', async (req, res) => {
         
         res.json({
             success: true,
-            video: `data:video/mp4;base64,${videoBase64}`,
-            filename: `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${videoTimestamp}.mp4`
+            videoPath: `/output/${videoFilename}`,
+            filename: videoFilename
         });
         
     } catch (error) {
@@ -283,8 +343,8 @@ async function downloadFile(url, outputPath, retries = 3) {
                 throw new Error(`HTTP ${response.status}`);
             }
             
-            const buffer = await response.arrayBuffer();
-            await fs.writeFile(outputPath, Buffer.from(buffer));
+    const buffer = await response.arrayBuffer();
+    await fs.writeFile(outputPath, Buffer.from(buffer));
             console.log(`Successfully downloaded ${path.basename(outputPath)}`);
             return;
         } catch (error) {
@@ -306,6 +366,46 @@ async function getAudioDuration(audioPath) {
     return parseFloat(stdout.trim());
 }
 
+// Concatenate multiple audio files using FFmpeg
+async function concatenateAudioFiles(audioUrls, outputPath) {
+    const tempDir = path.dirname(outputPath);
+    const audioFiles = [];
+    
+    try {
+        // Download all audio segments
+        for (let i = 0; i < audioUrls.length; i++) {
+            const audioPath = path.join(tempDir, `audio_segment_${i}.wav`);
+            console.log(`Downloading audio segment ${i + 1}/${audioUrls.length}...`);
+            await downloadFile(audioUrls[i], audioPath);
+            audioFiles.push(audioPath);
+        }
+        
+        // Create concat file list for FFmpeg
+        const concatListPath = path.join(tempDir, 'audio_concat_list.txt');
+        const fileList = audioFiles.map(f => `file '${path.basename(f)}'`).join('\n');
+        await fs.writeFile(concatListPath, fileList);
+        
+        // Concatenate using FFmpeg
+        console.log('Concatenating audio segments...');
+        const outputFilename = path.basename(outputPath);
+        await execAsync(
+            `ffmpeg -f concat -safe 0 -i "${path.basename(concatListPath)}" -c copy -y "${outputFilename}"`,
+            { cwd: tempDir }
+        );
+        
+        // Clean up segment files
+        for (const audioFile of audioFiles) {
+            await fs.unlink(audioFile);
+        }
+        await fs.unlink(concatListPath);
+        
+        console.log('Audio concatenation complete');
+    } catch (error) {
+        console.error('Audio concatenation error:', error);
+        throw error;
+    }
+}
+
 // Generate scene-specific prompts for different parts of the script
 function generateScenePrompt(script, sceneIndex, totalScenes) {
     const words = script.trim().split(/\s+/);
@@ -322,7 +422,7 @@ function generateScenePrompt(script, sceneIndex, totalScenes) {
         'final scene, epic conclusion, dramatic finish'
     ];
     
-    const basePrompt = `Cinematic scene from "${sceneText}", ${sceneTypes[sceneIndex]}, dark fantasy, high quality, detailed, professional photography`;
+    const basePrompt = `Cinematic scene from "${sceneText}", ${sceneTypes[sceneIndex]}, dark fantasy, high quality, detailed, professional photography, no text, no words, no letters, no captions, no subtitles`;
     
     return basePrompt;
 }
@@ -397,6 +497,7 @@ async function generateMultiImageVideo(images, audioPath, duration, outputPath) 
     filterComplex = `[0:v]scale=1920:1080,` +
         `format=yuva420p,` +
         `colorkey=black:0.3:0.1,` +
+        `colorchannelmixer=aa=0.5,` +
         `setpts=2*PTS[snow];` +
         filterParts.join(';') + `;` +
         `${concatInputs}concat=n=${images.length}:v=1:a=0[video];` +

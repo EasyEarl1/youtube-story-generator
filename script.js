@@ -30,12 +30,41 @@ const downloadScriptBtn = document.getElementById('downloadScriptBtn');
 const downloadAudioBtn = document.getElementById('downloadAudioBtn');
 const downloadVideoBtn = document.getElementById('downloadVideoBtn');
 
-// Story outline template (disabled for 1-minute test mode)
-// NOTE: Switch back to full 20-40 min mode by reverting to multi-part generation
+// Story outline template - Full 20-40 minute mode
 const STORY_OUTLINE = `
-[TEST MODE: Generating 1-minute videos for quick testing]
-Create a complete mini-story with beginning, middle, and end.
-Keep it cinematic and engaging despite the short length.
+Create an epic, cinematic story following this 5-act structure:
+
+**PROLOGUE (Act 0) - The Arrival**
+- Mysterious arrival or descent into a new world
+- Sense of awe and wonder
+- Foreshadowing of conflicts to come
+
+**ACT I - First Encounters**
+- Initial reactions from inhabitants
+- Establishing the protagonist's power and nature
+- World-building and atmosphere
+- First conflicts or misunderstandings
+
+**ACT II - Conflicts of Ideals**
+- Philosophical clashes between different worldviews
+- Character development and moral dilemmas
+- Rising tensions and alliances forming
+- Exploration of themes and deeper conflicts
+
+**ACT III - The Great Confrontation**
+- Epic battle or ultimate challenge
+- All forces converging
+- Transformation and revelation
+- Climactic moments of triumph or tragedy
+
+**EPILOGUE (Act IV) - Resolution**
+- Aftermath and consequences
+- Legacy and lasting impact
+- Mythic conclusion
+- Reflection on the journey
+
+Style: Epic, mythic tone with philosophical depth. Rich atmosphere and vivid descriptions. 
+Target: 10,000-13,000 words for a compelling 40-50 minute narration.
 `;
 
 // Event listeners
@@ -86,10 +115,10 @@ async function generateVideo() {
         resetUI();
         showProgress();
         
-        // Step 1: Generate script (TEST MODE: 1-minute video)
-        updateProgress(10, 'Generating 1-minute test script...');
+        // Step 1: Generate script (FULL MODE: 20-40 minute epic story)
+        updateProgress(10, 'Generating epic 40-minute story script...');
         const script = await generateScript(title, storyPrompt);
-        updateProgress(30, 'Test script complete!');
+        updateProgress(30, 'Epic script complete!');
         currentScript = script;
         displayScript(script);
         
@@ -129,19 +158,45 @@ async function generateScript(title, storyPrompt = '') {
 async function generateScriptInParts(title, storyPrompt = '') {
     const parts = [];
     
-    // FOR TESTING: Generate 1-minute video script (approximately 150-200 words)
-    console.log('Generating 1-minute test script...');
-    const testPrompt = `Create a COMPLETE 1-MINUTE YouTube story script based on this title: "${title}".
+    // FULL MODE: Generate 40-50 minute epic story in multiple parts
+    console.log('Generating full-length epic story script...');
+    
+    // Part 1: Prologue + Act I (approximately 3000-3500 words, ~10 minutes)
+    const part1Prompt = `Create Part 1 of an epic YouTube story: "${title}".
 
-CRITICAL: This script MUST be exactly 1 minute long when read aloud. That means approximately 150-200 words total.
+**PROLOGUE - The Arrival (500-700 words)**
+${STORY_OUTLINE}
 
-Write a COMPLETE mini-story with:
-- Quick dramatic opening (2 sentences)
-- Core conflict or mystery (3-4 sentences)
-- Brief climax (2-3 sentences)
-- Conclusive ending (1-2 sentences)
+Write an immersive, atmospheric opening that sets the tone and introduces the protagonist's arrival.
 
-TESTING MODE: Keep it SHORT but COMPLETE.`;
+**ACT I - First Encounters (2500-3000 words)**
+Detail the initial reactions, world-building, and first conflicts. Build atmosphere and intrigue.
+
+TARGET: 3000-3500 words total for Part 1.`;
+
+    // Part 2: Act II (approximately 3500-4000 words, ~12 minutes)
+    const part2Prompt = `Continue the epic story "${title}" - Part 2.
+
+You are continuing from Part 1. DO NOT repeat the prologue or Act I.
+
+**ACT II - Conflicts of Ideals (3500-4000 words)**
+Deep philosophical exploration, character development, rising tensions, and complex moral dilemmas.
+Build towards the climax with escalating conflicts.
+
+TARGET: 3500-4000 words for Part 2.`;
+
+    // Part 3: Act III + Epilogue (approximately 3500-4000 words, ~12 minutes)
+    const part3Prompt = `Complete the epic story "${title}" - Part 3 (FINAL).
+
+You are continuing from Parts 1 and 2. DO NOT repeat previous acts.
+
+**ACT III - The Great Confrontation (2500-3000 words)**
+The ultimate battle or challenge. All forces converge. Epic climax and resolution.
+
+**EPILOGUE - Legacy and Conclusion (1000-1500 words)**
+Aftermath, lasting impact, and mythic conclusion. Tie everything together meaningfully.
+
+TARGET: 3500-4000 words for Part 3. This is the FINAL part - provide a complete, satisfying conclusion.`;
 
     // Add custom story prompt if provided
     let customPrompt = '';
@@ -150,9 +205,9 @@ TESTING MODE: Keep it SHORT but COMPLETE.`;
         customPrompt = `\n\nStyle: ${truncatedPrompt}`;
     }
 
-    const fullPrompt = testPrompt + customPrompt + `
+    const formattingRules = `
 
-CRITICAL FORMATTING: Do NOT include any of the following:
+CRITICAL FORMATTING:
 - No markdown headers (# ## ###)
 - No section titles or chapter headings
 - No timing cues or visual descriptions
@@ -181,24 +236,56 @@ TTS REQUIREMENTS:
 - Write dialogue in natural speech patterns
 - Keep it concise but complete - 150-200 words MAXIMUM`;
 
-    // Generate single short script for testing
-    const response = await callReplicateAPI({
+    // Generate Part 1 (Prologue + Act I)
+    console.log('Generating Part 1 (Prologue + Act I)...');
+    const response1 = await callReplicateAPI({
         version: "anthropic/claude-3.7-sonnet",
         input: {
-            prompt: fullPrompt,
-            max_new_tokens: 500,
+            prompt: part1Prompt + customPrompt + formattingRules,
+            max_new_tokens: 8000,
             temperature: 0.8,
             top_p: 0.9,
             repetition_penalty: 1.1
         }
     });
+    const part1Clean = cleanScriptForTTS(response1.output.join(''));
+    parts.push(part1Clean);
     
-    const scriptRaw = response.output.join('');
-    const scriptClean = cleanScriptForTTS(scriptRaw);
+    // Generate Part 2 (Act II)
+    console.log('Generating Part 2 (Act II)...');
+    const part2FullPrompt = part2Prompt + customPrompt + `\n\nContext from Part 1:\n${part1Clean.substring(0, 1000)}...` + formattingRules;
+    const response2 = await callReplicateAPI({
+        version: "anthropic/claude-3.7-sonnet",
+        input: {
+            prompt: part2FullPrompt,
+            max_new_tokens: 8000,
+            temperature: 0.8,
+            top_p: 0.9,
+            repetition_penalty: 1.1
+        }
+    });
+    const part2Clean = cleanScriptForTTS(response2.output.join(''));
+    parts.push(part2Clean);
     
-    console.log(`Test script generated: ${scriptClean.length} characters (~${Math.round(scriptClean.split(' ').length / 2.5)} seconds)`);
+    // Generate Part 3 (Act III + Epilogue)
+    console.log('Generating Part 3 (Act III + Epilogue)...');
+    const part3FullPrompt = part3Prompt + customPrompt + `\n\nContext from Part 2:\n${part2Clean.substring(0, 1000)}...` + formattingRules;
+    const response3 = await callReplicateAPI({
+        version: "anthropic/claude-3.7-sonnet",
+        input: {
+            prompt: part3FullPrompt,
+            max_new_tokens: 8000,
+            temperature: 0.8,
+            top_p: 0.9,
+            repetition_penalty: 1.1
+        }
+    });
+    const part3Clean = cleanScriptForTTS(response3.output.join(''));
+    parts.push(part3Clean);
     
-    return [scriptClean];
+    console.log(`Full epic script generated: ${parts.join(' ').length} characters (~${Math.round(parts.join(' ').split(' ').length / 2.5)} seconds)`);
+    
+    return parts;
 }
 
 function cleanScriptForTTS(script) {
@@ -735,14 +822,34 @@ async function uploadFirstImage() {
     const reader = new FileReader();
     reader.onload = async (e) => {
         try {
-            // Replace the first image with the uploaded one
-            currentImages[0].url = e.target.result;
+            const dataUrl = e.target.result;
+            
+            // Upload to server and get the new file path
+            const response = await fetch(`${API_BASE_URL}/upload-image`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    imageData: dataUrl,
+                    timestamp: currentTimestamp,
+                    index: 0
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('Upload failed');
+            }
+            
+            const result = await response.json();
+            
+            // Update the image data with new server path
+            currentImages[0].url = result.imageUrl;
+            currentImages[0].localPath = result.localPath;
             currentImages[0].isUploaded = true;
             
             // Update the display
             const firstImage = imagesGrid.querySelector('.image-item img');
             if (firstImage) {
-                firstImage.src = e.target.result;
+                firstImage.src = dataUrl; // Show uploaded image in browser
             }
             
             alert('First image updated successfully!');
@@ -758,10 +865,29 @@ async function generateVideoFromImages() {
         showProgress();
         updateProgress(75, 'Generating final video with multiple images...');
         
-        const videoData = await generateFinalVideo(currentImages, currentAudioUrl, currentScript, videoTitleInput.value.trim(), currentTimestamp);
-        currentVideoUrl = videoData.video;
+        // Send audio segments if available, otherwise send the URL
+        const audioData = currentAudioSegments && currentAudioSegments.length > 0 
+            ? { audioSegments: currentAudioSegments, audioUrl: null }
+            : { audioSegments: null, audioUrl: currentAudioUrl };
+        
+        const videoData = await generateFinalVideo(
+            currentImages, 
+            audioData.audioUrl, 
+            currentScript, 
+            videoTitleInput.value.trim(), 
+            currentTimestamp,
+            audioData.audioSegments
+        );
+        
+        // Handle both base64 video and video path
+        if (videoData.video) {
+            currentVideoUrl = videoData.video;
+            displayVideo(videoData.video);
+        } else if (videoData.videoPath) {
+            currentVideoUrl = `http://localhost:3004${videoData.videoPath}`;
+            displayVideo(currentVideoUrl);
+        }
         currentVideoFilename = videoData.filename;
-        displayVideo(videoData.video);
         
         updateProgress(100, 'Video generation complete!');
         setTimeout(() => {
@@ -772,6 +898,18 @@ async function generateVideoFromImages() {
         console.error('Video generation error:', error);
         showError(error.message || 'An error occurred during video generation');
     }
+}
+
+// Convert blob URL to data URL
+async function convertBlobToDataURL(blobUrl) {
+    const response = await fetch(blobUrl);
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
 }
 
 function downloadScript() {
@@ -792,13 +930,14 @@ function downloadAudio() {
 }
 
 // Updated generateFinalVideo function for multiple images
-async function generateFinalVideo(images, audioUrl, script, title, timestamp) {
+async function generateFinalVideo(images, audioUrl, script, title, timestamp, audioSegments = null) {
     const response = await fetch(`${API_BASE_URL}/generate-video`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
             images, 
             audioUrl, 
+            audioSegments,
             script, 
             title,
             timestamp 
