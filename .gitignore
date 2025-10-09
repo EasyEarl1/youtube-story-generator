@@ -9,6 +9,10 @@ config.local.js
 *.mp4
 *.wav
 *.mp3
+*.mov
+
+# Temporary files
+temp/
 
 # OS files
 .DS_Store

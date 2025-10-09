@@ -18,26 +18,24 @@ const scriptContent = document.getElementById('scriptContent');
 const audioPlayer = document.getElementById('audioPlayer');
 const audioElement = document.getElementById('audioElement');
 const audioStatus = document.getElementById('audioStatus');
-const imageContainer = document.getElementById('imageContainer');
-const storyImage = document.getElementById('storyImage');
-const imageStatus = document.getElementById('imageStatus');
+const imagesContainer = document.getElementById('imagesContainer');
+const imagesGrid = document.getElementById('imagesGrid');
+const imagesStatus = document.getElementById('imagesStatus');
+const firstImageUpload = document.getElementById('firstImageUpload');
+const uploadFirstImageBtn = document.getElementById('uploadFirstImageBtn');
+const generateVideoBtn = document.getElementById('generateVideoBtn');
 
 // Download buttons
 const downloadScriptBtn = document.getElementById('downloadScriptBtn');
 const downloadAudioBtn = document.getElementById('downloadAudioBtn');
-const downloadImageBtn = document.getElementById('downloadImageBtn');
+const downloadVideoBtn = document.getElementById('downloadVideoBtn');
 
-// Story outline template
+// Story outline template (disabled for 1-minute test mode)
+// NOTE: Switch back to full 20-40 min mode by reverting to multi-part generation
 const STORY_OUTLINE = `
-Create a 20-40 minute epic story with this structure:
-1. Prologue: Mysterious arrival/descent into the world
-2. Act I: First encounters, world reactions, establishing power
-3. Act II: Conflicts of ideals, philosophical clashes, character development
-4. Act III: Great confrontation, epic battle, transformation
-5. Epilogue: Resolution, legacy, mythic conclusion
-
-Style: Epic, cinematic, mythic tone. Focus on atmosphere, character depth, and philosophical themes.
-Make it engaging for YouTube viewers with dramatic pacing and compelling narrative.
+[TEST MODE: Generating 1-minute videos for quick testing]
+Create a complete mini-story with beginning, middle, and end.
+Keep it cinematic and engaging despite the short length.
 `;
 
 // Event listeners
@@ -45,7 +43,9 @@ generateBtn.addEventListener('click', generateVideo);
 retryBtn.addEventListener('click', retryGeneration);
 downloadScriptBtn.addEventListener('click', downloadScript);
 downloadAudioBtn.addEventListener('click', downloadAudio);
-downloadImageBtn.addEventListener('click', downloadImage);
+downloadVideoBtn.addEventListener('click', downloadVideo);
+uploadFirstImageBtn.addEventListener('click', uploadFirstImage);
+generateVideoBtn.addEventListener('click', generateVideoFromImages);
 
 // Allow Enter key to trigger generation
 videoTitleInput.addEventListener('keypress', (e) => {
@@ -57,8 +57,11 @@ videoTitleInput.addEventListener('keypress', (e) => {
 // State management
 let currentScript = '';
 let currentAudioUrl = '';
-let currentImageUrl = '';
+let currentImages = [];
 let currentAudioSegments = [];
+let currentVideoUrl = '';
+let currentVideoFilename = '';
+let currentTimestamp = null;
 
 async function generateVideo() {
     const title = videoTitleInput.value.trim();
@@ -69,6 +72,13 @@ async function generateVideo() {
         return;
     }
 
+    // Reset state
+    currentScript = '';
+    currentAudioUrl = '';
+    currentImages = [];
+    currentVideoUrl = '';
+    currentTimestamp = null;
+
     // API token is now handled by the backend server
 
     try {
@@ -76,10 +86,10 @@ async function generateVideo() {
         resetUI();
         showProgress();
         
-        // Step 1: Generate script (in multiple parts)
-        updateProgress(10, 'Generating story script - Part 1...');
+        // Step 1: Generate script (TEST MODE: 1-minute video)
+        updateProgress(10, 'Generating 1-minute test script...');
         const script = await generateScript(title, storyPrompt);
-        updateProgress(40, 'Story script generation complete!');
+        updateProgress(30, 'Test script complete!');
         currentScript = script;
         displayScript(script);
         
@@ -89,19 +99,20 @@ async function generateVideo() {
         currentAudioUrl = audioUrl;
         displayAudio(audioUrl);
         
-        // Step 3: Generate cinematic prompt and image
-        updateProgress(70, 'Creating cinematic image prompt with ChatGPT...');
-        updateProgress(80, 'Generating story image with ByteDance/Seedream-4...');
-        const imageUrl = await generateImage(title, script);
-        currentImageUrl = imageUrl;
-        displayImage(imageUrl);
+        // Step 3: Generate multiple scene images
+        updateProgress(55, 'Generating 5 scene images...');
+        const imagesData = await generateImages(script, title);
+        currentImages = imagesData.images;
+        currentTimestamp = imagesData.timestamp;
+        displayImages(imagesData.images);
         
-        // Complete
-        updateProgress(100, 'Video generation complete!');
+        // Step 4: Show video generation button (user can review images first)
+        updateProgress(70, 'Images generated! Review and generate video when ready.');
         setTimeout(() => {
             hideProgress();
             showResults();
         }, 1000);
+        
         
     } catch (error) {
         console.error('Generation error:', error);
@@ -118,31 +129,28 @@ async function generateScript(title, storyPrompt = '') {
 async function generateScriptInParts(title, storyPrompt = '') {
     const parts = [];
     
-    // Part 1: Beginning (Acts 1-2)
-    console.log('Generating Part 1: Beginning and Rising Action...');
-    const part1Prompt = `Create the BEGINNING of a 20-40 minute YouTube story script based on this title: "${title}".
+    // FOR TESTING: Generate 1-minute video script (approximately 150-200 words)
+    console.log('Generating 1-minute test script...');
+    const testPrompt = `Create a COMPLETE 1-MINUTE YouTube story script based on this title: "${title}".
 
-CRITICAL: Write ONLY the first half of the story (Acts 1-2). This should be approximately 4,000-5,000 words. END at a natural mid-story point, NOT at the conclusion.
+CRITICAL: This script MUST be exactly 1 minute long when read aloud. That means approximately 150-200 words total.
 
-This is PART 1 of 2. Write the opening, world-building, character introduction, and rising conflict. DO NOT conclude the story.`;
+Write a COMPLETE mini-story with:
+- Quick dramatic opening (2 sentences)
+- Core conflict or mystery (3-4 sentences)
+- Brief climax (2-3 sentences)
+- Conclusive ending (1-2 sentences)
+
+TESTING MODE: Keep it SHORT but COMPLETE.`;
 
     // Add custom story prompt if provided
     let customPrompt = '';
-    if (storyPrompt) {
-        const truncatedPrompt = storyPrompt.length > 2000 ? storyPrompt.substring(0, 2000) + "..." : storyPrompt;
-        customPrompt = `\n\nCustom story style and requirements: "${truncatedPrompt}"`;
+    if (storyPrompt && storyPrompt.trim()) {
+        const truncatedPrompt = storyPrompt.length > 500 ? storyPrompt.substring(0, 500) + "..." : storyPrompt;
+        customPrompt = `\n\nStyle: ${truncatedPrompt}`;
     }
 
-    const part1Full = part1Prompt + customPrompt + `\n\n${STORY_OUTLINE}
-
-IMPORTANT: Write the FIRST HALF of the story with:
-- Character development and dialogue
-- Detailed scene descriptions and atmosphere
-- World-building and backstory
-- Philosophical depth and thematic exploration
-- Rising action and conflict
-
-CRITICAL STRUCTURE NOTE: This is PART 1 - end at a cliffhanger or transition point. DO NOT resolve the story yet.
+    const fullPrompt = testPrompt + customPrompt + `
 
 CRITICAL FORMATTING: Do NOT include any of the following:
 - No markdown headers (# ## ###)
@@ -170,128 +178,27 @@ Write ONLY the pure story content that can be read aloud as a voice-over. Start 
 TTS REQUIREMENTS:
 - Write in natural, flowing prose that sounds natural when spoken
 - Use proper punctuation for natural pauses and intonation
-- Avoid abbreviations that don't sound natural when spoken (use "and" not "&")
-- Use full words instead of symbols (use "and" not "+")
 - Write dialogue in natural speech patterns
-- Use descriptive language that creates atmosphere when spoken aloud
-- Ensure smooth transitions between sentences and paragraphs
-- Write for the ear, not the eye - focus on how it sounds when read aloud`;
+- Keep it concise but complete - 150-200 words MAXIMUM`;
 
-    // Generate Part 1
-    const response1 = await callReplicateAPI({
+    // Generate single short script for testing
+    const response = await callReplicateAPI({
         version: "anthropic/claude-3.7-sonnet",
         input: {
-            prompt: part1Full,
-            max_new_tokens: 8000,
-            temperature: 0.8,
-            top_p: 0.9,
-            repetition_penalty: 1.1
-        }
-    });
-    
-    const part1Raw = response1.output.join('');
-    const part1Clean = cleanScriptForTTS(part1Raw);
-    parts.push(part1Clean);
-    
-    console.log(`Part 1 generated: ${part1Clean.length} characters`);
-    
-    // Update progress if available
-    if (typeof updateProgress === 'function') {
-        updateProgress(25, 'Creating story recap for continuity...');
-    }
-    
-    // Generate a recap of Part 1 for better context
-    console.log('Generating recap of Part 1...');
-    const recapPrompt = `Read the following story excerpt and create a BRIEF RECAP (200-300 words) of the key plot points, character developments, and current situation. This will be used to ensure continuity in the next part.
-
-STORY EXCERPT:
-${part1Clean}
-
-Create a concise recap covering:
-- Main characters introduced
-- Key events that occurred
-- Current situation/where the story stands
-- Important conflicts or tensions established
-- Any crucial world-building details
-
-RECAP:`;
-
-    const recapResponse = await callReplicateAPI({
-        version: "anthropic/claude-3.7-sonnet",
-        input: {
-            prompt: recapPrompt,
+            prompt: fullPrompt,
             max_new_tokens: 500,
-            temperature: 0.7,
-            top_p: 0.9,
-            repetition_penalty: 1.1
-        }
-    });
-    
-    const recap = recapResponse.output.join('').trim();
-    console.log('Recap generated:', recap.substring(0, 200) + '...');
-    
-    // Update progress if available
-    if (typeof updateProgress === 'function') {
-        updateProgress(28, 'Generating story script - Part 2...');
-    }
-    
-    // Part 2: Conclusion (Acts 3-5)
-    console.log('Generating Part 2: Climax and Resolution...');
-    const part2Prompt = `Continue and COMPLETE the YouTube story script for: "${title}".
-
-CRITICAL: This is PART 2 of 2. Write the SECOND HALF and CONCLUSION of the story (Acts 3-5). This should be approximately 4,000-5,000 words.
-
-STORY RECAP (for context - DO NOT repeat this):
-${recap}
-
-LAST SECTION OF PART 1 (continue from here):
-${part1Clean.substring(part1Clean.length - 800)}
-
-Now write the continuation with:
-- The great confrontation and climax
-- Character resolution and transformation
-- Epic conclusion and epilogue
-- Complete story resolution
-
-IMPORTANT: Start seamlessly from where Part 1 ended. DO NOT restart the story or repeat previous content.` + customPrompt + `\n\n${STORY_OUTLINE}
-
-CRITICAL FORMATTING: Do NOT include any of the following:
-- No markdown headers (# ## ###)
-- No section titles or chapter headings
-- No timing cues or visual descriptions
-- No formatting or structure markers
-- No "Act III", "Epilogue" labels
-- No bracketed descriptions
-- No asterisks or brackets around text
-
-Write ONLY the pure story content that can be read aloud. Continue the narrative naturally from where Part 1 ended.
-
-TTS REQUIREMENTS:
-- Write in natural, flowing prose that sounds natural when spoken
-- Use proper punctuation for natural pauses and intonation
-- Write dialogue in natural speech patterns
-- Continue seamlessly from the previous part`;
-
-    // Generate Part 2
-    const response2 = await callReplicateAPI({
-        version: "anthropic/claude-3.7-sonnet",
-        input: {
-            prompt: part2Prompt,
-            max_new_tokens: 8000,
             temperature: 0.8,
             top_p: 0.9,
             repetition_penalty: 1.1
         }
     });
     
-    const part2Raw = response2.output.join('');
-    const part2Clean = cleanScriptForTTS(part2Raw);
-    parts.push(part2Clean);
+    const scriptRaw = response.output.join('');
+    const scriptClean = cleanScriptForTTS(scriptRaw);
     
-    console.log(`Part 2 generated: ${part2Clean.length} characters`);
-    console.log(`Total script length: ${parts.join('\n\n').length} characters`);
+    console.log(`Test script generated: ${scriptClean.length} characters (~${Math.round(scriptClean.split(' ').length / 2.5)} seconds)`);
     
-    return parts;
+    return [scriptClean];
 }
 
 function cleanScriptForTTS(script) {
@@ -594,6 +501,39 @@ Output ONLY the image prompt, nothing else.`;
     return response.output.join('').trim();
 }
 
+async function generateFinalVideo(imageUrl, audioUrl, script, title) {
+    console.log('Generating final video with effects...');
+    
+    const response = await fetch(`${API_BASE_URL}/generate-video`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            imageUrl,
+            audioUrl,
+            script,
+            title
+        })
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Video generation failed: ${response.status}`);
+    }
+    
+    const result = await response.json();
+    
+    if (!result.success) {
+        throw new Error(result.error || 'Video generation failed');
+    }
+    
+    return {
+        video: result.video,
+        filename: result.filename
+    };
+}
+
 async function generateImage(title, script) {
     // First generate a cinematic prompt using ChatGPT
     const cinematicPrompt = await generateCinematicPrompt(title);
@@ -713,12 +653,17 @@ function resetUI() {
     errorSection.style.display = 'none';
     scriptContent.textContent = '';
     audioPlayer.style.display = 'none';
-    imageContainer.style.display = 'none';
+    imagesContainer.style.display = 'none';
+    const videoPlayer = document.getElementById('videoPlayer');
+    if (videoPlayer) videoPlayer.style.display = 'none';
     downloadScriptBtn.style.display = 'none';
     downloadAudioBtn.style.display = 'none';
-    downloadImageBtn.style.display = 'none';
+    generateVideoBtn.style.display = 'none';
+    if (downloadVideoBtn) downloadVideoBtn.style.display = 'none';
     audioStatus.style.display = 'none';
-    imageStatus.style.display = 'none';
+    imagesStatus.style.display = 'none';
+    const videoStatus = document.getElementById('videoStatus');
+    if (videoStatus) videoStatus.style.display = 'none';
 }
 
 function displayScript(script) {
@@ -733,11 +678,100 @@ function displayAudio(audioUrl) {
     downloadAudioBtn.style.display = 'inline-flex';
 }
 
-function displayImage(imageUrl) {
-    storyImage.src = imageUrl;
-    imageContainer.style.display = 'block';
-    imageStatus.style.display = 'none';
-    downloadImageBtn.style.display = 'inline-flex';
+
+function displayVideo(videoDataUrl) {
+    const videoPlayer = document.getElementById('videoPlayer');
+    const videoElement = document.getElementById('videoElement');
+    const downloadVideoBtn = document.getElementById('downloadVideoBtn');
+    
+    videoElement.src = videoDataUrl;
+    videoPlayer.style.display = 'block';
+    downloadVideoBtn.style.display = 'inline-flex';
+}
+
+// New multi-image workflow functions
+async function generateImages(script, title) {
+    const response = await fetch(`${API_BASE_URL}/generate-images`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ script, title })
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to generate images: ${response.status}`);
+    }
+    
+    return await response.json();
+}
+
+function displayImages(images) {
+    imagesGrid.innerHTML = '';
+    imagesStatus.textContent = `Generated ${images.length} scene images`;
+    
+    images.forEach((image, index) => {
+        const imageDiv = document.createElement('div');
+        imageDiv.className = 'image-item';
+        imageDiv.innerHTML = `
+            <div class="image-label">Scene ${index + 1}</div>
+            <img src="${image.url}" alt="Scene ${index + 1}" class="scene-image" />
+            <div class="image-prompt">${image.prompt.substring(0, 100)}...</div>
+        `;
+        imagesGrid.appendChild(imageDiv);
+    });
+    
+    imagesContainer.style.display = 'block';
+    document.querySelector('.image-upload-section').style.display = 'block';
+    generateVideoBtn.style.display = 'block';
+}
+
+async function uploadFirstImage() {
+    const file = firstImageUpload.files[0];
+    if (!file) {
+        alert('Please select an image file');
+        return;
+    }
+    
+    // Convert file to base64
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            // Replace the first image with the uploaded one
+            currentImages[0].url = e.target.result;
+            currentImages[0].isUploaded = true;
+            
+            // Update the display
+            const firstImage = imagesGrid.querySelector('.image-item img');
+            if (firstImage) {
+                firstImage.src = e.target.result;
+            }
+            
+            alert('First image updated successfully!');
+        } catch (error) {
+            alert('Error uploading image: ' + error.message);
+        }
+    };
+    reader.readAsDataURL(file);
+}
+
+async function generateVideoFromImages() {
+    try {
+        showProgress();
+        updateProgress(75, 'Generating final video with multiple images...');
+        
+        const videoData = await generateFinalVideo(currentImages, currentAudioUrl, currentScript, videoTitleInput.value.trim(), currentTimestamp);
+        currentVideoUrl = videoData.video;
+        currentVideoFilename = videoData.filename;
+        displayVideo(videoData.video);
+        
+        updateProgress(100, 'Video generation complete!');
+        setTimeout(() => {
+            hideProgress();
+        }, 1000);
+        
+    } catch (error) {
+        console.error('Video generation error:', error);
+        showError(error.message || 'An error occurred during video generation');
+    }
 }
 
 function downloadScript() {
@@ -757,10 +791,31 @@ function downloadAudio() {
     a.click();
 }
 
-function downloadImage() {
+// Updated generateFinalVideo function for multiple images
+async function generateFinalVideo(images, audioUrl, script, title, timestamp) {
+    const response = await fetch(`${API_BASE_URL}/generate-video`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+            images, 
+            audioUrl, 
+            script, 
+            title,
+            timestamp 
+        })
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to generate video: ${response.status}`);
+    }
+    
+    return await response.json();
+}
+
+function downloadVideo() {
     const a = document.createElement('a');
-    a.href = currentImageUrl;
-    a.download = `story_image_${Date.now()}.png`;
+    a.href = currentVideoUrl;
+    a.download = currentVideoFilename || `story_video_${Date.now()}.mp4`;
     a.click();
 }
 

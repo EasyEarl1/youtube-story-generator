@@ -59,13 +59,31 @@
                 </div>
 
                 <div class="result-card">
-                    <h3><i class="fas fa-image"></i> Story Image</h3>
-                    <div class="image-container" id="imageContainer" style="display: none;">
-                        <img id="storyImage" alt="Generated story image" />
+                    <h3><i class="fas fa-images"></i> Scene Images</h3>
+                    <div class="images-status" id="imagesStatus">Generating scene images...</div>
+                    <div class="images-container" id="imagesContainer" style="display: none;">
+                        <div class="images-grid" id="imagesGrid"></div>
+                        <div class="image-upload-section" style="display: none;">
+                            <h4>Upload Your Own First Image (Optional)</h4>
+                            <input type="file" id="firstImageUpload" accept="image/*" style="margin-bottom: 10px;">
+                            <button class="upload-btn" id="uploadFirstImageBtn">
+                                <i class="fas fa-upload"></i> Replace First Image
+                            </button>
+                        </div>
+                        <button class="generate-video-btn" id="generateVideoBtn" style="display: none;">
+                            <i class="fas fa-video"></i> Generate Video with These Images
+                        </button>
                     </div>
-                    <div class="image-status" id="imageStatus">Generating story image...</div>
-                    <button class="download-btn" id="downloadImageBtn" style="display: none;">
-                        <i class="fas fa-download"></i> Download Image
+                </div>
+
+                <div class="result-card">
+                    <h3><i class="fas fa-video"></i> Final Video</h3>
+                    <div class="video-player" id="videoPlayer" style="display: none;">
+                        <video id="videoElement" controls style="width: 100%; max-width: 800px; border-radius: 12px;"></video>
+                    </div>
+                    <div class="video-status" id="videoStatus">Compositing final video...</div>
+                    <button class="download-btn" id="downloadVideoBtn" style="display: none;">
+                        <i class="fas fa-download"></i> Download Video
                     </button>
                 </div>
             </div>
@@ -82,7 +100,7 @@
         </main>
 
         <footer class="footer">
-            <p>Powered by Replicate AI APIs • Claude 3.7 Sonnet • Minimax • ByteDance/Seedream-4</p>
+            <p>Powered by Replicate AI APIs • Claude 3.7 Sonnet • Minimax • ByteDance/Seedream-4 • FFmpeg</p>
         </footer>
     </div>
 

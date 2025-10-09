@@ -1,143 +1,202 @@
 # YouTube Story Video Generator
 
-A web application that automates the creation of compelling 3-minute YouTube story videos using AI. Generate scripts, voice-overs, and images with just a video title.
+A fully automated web application that creates complete YouTube story videos with AI-generated scripts, voice-overs, images, **and final video editing with Ken Burns effects and subtitles**.
 
-## Features
+## ✨ Features
 
-- **AI Script Generation**: Uses GPT-4 (via Replicate) to create engaging story scripts based on a proven template
-- **Voice Over Generation**: Creates natural-sounding voice overs using Minimax speech-02-turbo
-- **Image Generation**: Generates high-quality 1920x1080 images using NanoBanan
-- **Modern UI**: Clean, responsive interface with real-time progress tracking
-- **Download Support**: Download generated scripts, audio, and images
+### Content Generation
+- **AI Script Generation**: Uses Claude 3.7 Sonnet for superior story writing
+- **Multi-Part Generation**: Creates complete 20-40 minute stories (or 1-minute test videos)
+- **AI Story Recap**: Ensures continuity between script parts
+- **Voice Over Generation**: Natural-sounding narration using Minimax speech-02-turbo
+- **Image Generation**: High-quality 1920x1080 cinematic images using ByteDance/Seedream-4
 
-## Story Template
+### Automated Video Editing 🎬 NEW!
+- **Ken Burns Effect**: Smooth zoom in/out animation that loops every 2 minutes
+- **Auto-Subtitle Generation**: Synchronized subtitles with professional styling
+- **WAV Audio Export**: Premier Pro-compatible audio format
+- **One-Click Video Export**: Complete MP4 ready for YouTube upload
+- **FFmpeg Integration**: Professional video compositing
 
-The application uses a proven story structure optimized for YouTube:
+### UI/UX
+- **Modern Interface**: Clean, responsive design with real-time progress tracking
+- **Download Support**: Download scripts, audio (WAV), images, and final video
+- **Error Handling**: Comprehensive error messages and retry functionality
 
-1. **Two-line hook**: disappearance + decades-later object
-2. **Humanization**: habits, heirlooms, unique visual traits
-3. **Vanishing & failed search**: procedural detail, time jump
-4. **Inciting clue appears**: found object → specialist analysis
-5. **Breadcrumb staircase**: photos → site → hidden space → personal artifact
-6. **Witness-from-the-past**: letter, carving, tape that reframes the case
-7. **Authority record**: burned orders, archived file, lab result
-8. **Second hook inside Act III**: document hinting at survival/escape
-9. **Emotional crest**: reunion or dignified closure
-10. **Quiet moral & CTA**: conclusion with call-to-action
+## 🎥 Video Output
 
-## Setup Instructions
+Each generated video includes:
+- 1920x1080 HD resolution
+- Ken Burns zoom animation (1.0x → 1.3x → 1.0x every 2 minutes)
+- Professional subtitles (white text, black outline, bottom-aligned)
+- High-quality audio (AAC 192kbps)
+- H.264 video codec for maximum compatibility
 
-### 1. Get Your Replicate API Token
+## 🚀 Quick Start
 
-1. Go to [Replicate](https://replicate.com)
-2. Create an account or sign in
-3. Go to your account settings and generate an API token
-4. Copy the token
+### Prerequisites
+- Node.js installed
+- FFmpeg installed (required for video generation)
+- Replicate API account
 
-### 2. Configure the Application
+### Installation
 
-1. Open `script.js` in a text editor
-2. Find the line: `const REPLICATE_API_TOKEN = 'your_replicate_api_token_here';`
-3. Replace `'your_replicate_api_token_here'` with your actual API token
-4. Save the file
+1. **Clone the repository**
+```bash
+git clone https://github.com/EasyEarl1/youtube-story-generator.git
+cd youtube-story-generator
+```
 
-### 3. Run the Application
+2. **Install dependencies**
+```bash
+npm install
+```
 
-1. Open `index.html` in your web browser
-2. Enter a video title (e.g., "The Mysterious Camera Found in the Abandoned Mine")
+3. **Configure API Token**
+- Open `server.js` and `config.js`
+- Replace `YOUR_REPLICATE_API_TOKEN_HERE` with your actual token from [Replicate](https://replicate.com)
+
+4. **Start the server**
+```bash
+npm start
+```
+Or use the provided scripts:
+- Windows: `start.bat`
+- Unix/Mac: `./start.sh`
+
+5. **Open your browser**
+Navigate to `http://localhost:3004`
+
+## 📝 Usage
+
+### Test Mode (1-minute videos)
+Currently configured for quick testing:
+1. Enter a video title (e.g., "What If Goku Arrived in Elden Ring?")
+2. Optionally add custom story style requirements
 3. Click "Generate Story Video"
-4. Wait for the AI to generate script, voice over, and image
-5. Download the results
+4. Wait for all steps to complete
+5. Download your final video!
 
-## API Models Used
+### Production Mode (20-40 minutes)
+To switch to full-length videos, revert the changes in `script.js` from single-part to multi-part generation.
 
-- **Script Generation**: Meta Llama 3 70B Instruct (GPT-4 alternative)
-- **Voice Generation**: Minimax speech-02-turbo
-- **Image Generation**: NanoBanan
+## 🎨 Story Template
 
-## File Structure
+The application uses an epic narrative structure:
+1. **Prologue**: Mysterious arrival/descent into the world
+2. **Act I**: First encounters, world reactions, establishing power
+3. **Act II**: Conflicts of ideals, philosophical clashes, character development
+4. **Act III**: Great confrontation, epic battle, transformation
+5. **Epilogue**: Resolution, legacy, mythic conclusion
+
+Style: Epic, cinematic, mythic tone with atmosphere and philosophical depth.
+
+## 🛠️ Technical Stack
+
+### AI Models (via Replicate)
+- **Script**: Claude 3.7 Sonnet (8K token output limit, multi-part generation)
+- **Voice**: Minimax speech-02-turbo
+- **Image**: ByteDance/Seedream-4
+
+### Backend
+- **Server**: Node.js + Express
+- **Video Processing**: FFmpeg
+- **Audio Concatenation**: Web Audio API + WAV encoding
+
+### Frontend
+- Vanilla JavaScript
+- Modern CSS with gradient backgrounds
+- Font Awesome icons
+
+## 📂 File Structure
 
 ```
-├── index.html          # Main application interface
-├── styles.css          # Styling and responsive design
-├── script.js           # Main application logic and API calls
-├── config.js           # Configuration file
+├── server.js           # Express server + video generation endpoints
+├── script.js           # Frontend logic and AI API calls
+├── index.html          # Main UI
+├── styles.css          # Styling
+├── config.js           # Configuration (API tokens, settings)
+├── package.json        # Dependencies
+├── temp/               # Temporary files during video generation
 └── README.md           # This file
 ```
 
-## Usage Tips
+## ⚙️ Configuration
 
-1. **Title Examples**:
-   - "The Mysterious Camera Found in the Abandoned Mine"
-   - "The Diary That Revealed a 50-Year Secret"
-   - "The Voice Recording That Changed Everything"
-   - "The Photo That Led to an Impossible Discovery"
+### Video Settings
+Edit in `server.js` → `generateVideoWithEffects()`:
+- **Resolution**: Default 1920x1080
+- **Zoom Range**: 1.0x to 1.3x (30% zoom)
+- **Zoom Cycle**: 120 seconds (2 minutes)
+- **Subtitle Style**: Arial Black, 24px, white with black outline
+- **Video Codec**: H.264, CRF 23, medium preset
 
-2. **Generation Time**: Each video takes approximately 2-5 minutes to generate
-3. **Quality**: Results depend on the AI models and may vary
-4. **Cost**: Each generation uses Replicate credits (check their pricing)
+### Script Length
+Edit in `script.js` → `generateScriptInParts()`:
+- **Test Mode**: ~150-200 words (1 minute)
+- **Production Mode**: ~10,000-13,000 words (40-50 minutes)
 
-## Troubleshooting
+### Subtitle Timing
+Edit in `server.js` → `generateSubtitles()`:
+- **Words per subtitle**: 6 (default)
+- **Timing**: Auto-calculated based on audio duration
 
-### Common Issues
+## 🐛 Troubleshooting
 
-1. **"Please configure your Replicate API token"**
-   - Make sure you've added your API token to `script.js`
+### "API Error: 401"
+- Check your Replicate API token in `server.js` and `config.js`
 
-2. **"API Error: 401"**
-   - Check that your API token is correct and valid
+### "Video generation failed"
+- Ensure FFmpeg is installed: `ffmpeg -version`
+- Check server console for detailed error messages
 
-3. **"Prediction timed out"**
-   - The AI model took too long to respond. Try again with a different title
+### Script cuts off mid-sentence
+- This is fixed! Multi-part generation with AI recap ensures complete stories
 
-4. **Generation fails**
-   - Check your internet connection
-   - Verify your Replicate account has sufficient credits
-   - Try a simpler, shorter title
+### Port 3004 already in use
+- Change `PORT` in `server.js` to another number (e.g., 3003, 3005)
 
-### Debug Mode
+## 💡 Tips
 
-Open your browser's developer tools (F12) to see detailed error messages and API responses.
+### Best Video Titles
+- "What If [Character] Arrived in [Universe]?"
+- "The Legend of [Concept] in [Setting]"
+- Use mythic, epic themes for best results
 
-## Customization
+### Faster Testing
+- Use 1-minute test mode (already configured)
+- Test with short, simple titles first
 
-### Changing Models
+### Cost Optimization
+- Each generation costs ~$0.10-0.30 in API credits
+- Test mode reduces costs significantly
 
-Edit the model versions in `script.js`:
+## 📜 Recent Updates
 
-```javascript
-// For different script generation models
-version: "openai/gpt-4", // or other available models
+### v2.0 (Latest)
+- ✅ Added automated video editing with FFmpeg
+- ✅ Ken Burns effect implementation
+- ✅ Auto-subtitle generation
+- ✅ WAV audio export
+- ✅ Multi-part script generation with AI recap
+- ✅ 20-40 minute video support
+- ✅ 1-minute test mode
 
-// For different voice models  
-version: "elevenlabs/eleven-multilingual-v2", // or other voice models
+### v1.0
+- Initial release with script, voice, and image generation
 
-// For different image models
-version: "stability-ai/stable-diffusion", // or other image models
-```
+## 🤝 Contributing
 
-### Modifying Story Template
+Contributions welcome! Feel free to submit issues or pull requests.
 
-Edit the `STORY_OUTLINE` variable in `script.js` to customize the story structure.
+## 📄 License
 
-### UI Customization
+MIT License - feel free to use this for your own projects!
 
-Modify `styles.css` to change colors, fonts, and layout.
+## 🙏 Credits
 
-## License
-
-This project is open source and available under the MIT License.
-
-## Support
-
-For issues or questions:
-1. Check the troubleshooting section above
-2. Verify your Replicate API token and credits
-3. Check Replicate's documentation for model-specific requirements
-
-## Credits
-
-- **Replicate**: AI model hosting and API
-- **Meta**: Llama 3 model
+- **Replicate**: AI model hosting
+- **Anthropic**: Claude 3.7 Sonnet
 - **Minimax**: Voice synthesis
-- **NanoBanan**: Image generation
+- **ByteDance**: Seedream-4 image generation
+- **FFmpeg**: Video processing
