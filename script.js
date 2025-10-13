@@ -95,6 +95,7 @@ let currentTimestamp = null;
 async function generateVideo() {
     const title = videoTitleInput.value.trim();
     const storyPrompt = storyPromptInput.value.trim();
+    const videoLength = parseInt(document.getElementById('videoLength').value) || 30;
     
     if (!title) {
         showError('Please enter a video title');
@@ -105,6 +106,7 @@ async function generateVideo() {
     currentScript = '';
     currentAudioUrl = '';
     currentImages = [];
+    currentAudioSegments = [];
     currentVideoUrl = '';
     currentTimestamp = null;
 
@@ -115,9 +117,9 @@ async function generateVideo() {
         resetUI();
         showProgress();
         
-        // Step 1: Generate script (FULL MODE: 20-40 minute epic story)
-        updateProgress(10, 'Generating epic 40-minute story script...');
-        const script = await generateScript(title, storyPrompt);
+        // Step 1: Generate script with custom length
+        updateProgress(10, `Generating ${videoLength}-minute epic story script...`);
+        const script = await generateScript(title, storyPrompt, videoLength);
         updateProgress(30, 'Epic script complete!');
         currentScript = script;
         displayScript(script);
@@ -130,7 +132,8 @@ async function generateVideo() {
         
         // Step 3: Generate multiple scene images
         updateProgress(55, 'Generating 5 scene images...');
-        const imagesData = await generateImages(script, title);
+        const imageSystemPrompt = document.getElementById('imageSystemPrompt').value.trim();
+        const imagesData = await generateImages(script, title, imageSystemPrompt);
         currentImages = imagesData.images;
         currentTimestamp = imagesData.timestamp;
         displayImages(imagesData.images);
@@ -149,54 +152,64 @@ async function generateVideo() {
     }
 }
 
-async function generateScript(title, storyPrompt = '') {
+async function generateScript(title, storyPrompt = '', videoLength = 30) {
     // Generate script in 2-3 parts to avoid token limits
-    const parts = await generateScriptInParts(title, storyPrompt);
+    const parts = await generateScriptInParts(title, storyPrompt, videoLength);
     return parts.join('\n\n');
 }
 
-async function generateScriptInParts(title, storyPrompt = '') {
+async function generateScriptInParts(title, storyPrompt = '', videoLength = 30) {
     const parts = [];
     
-    // FULL MODE: Generate 40-50 minute epic story in multiple parts
+    // Generate story in multiple parts based on requested length
+    const wordsPerMinute = 150; // Average speaking speed
+    const targetWords = videoLength * wordsPerMinute;
     console.log('Generating full-length epic story script...');
     
-    // Part 1: Prologue + Act I (approximately 3000-3500 words, ~10 minutes)
-    const part1Prompt = `Create Part 1 of an epic YouTube story: "${title}".
+    // Calculate words per part (divide total by 3 parts)
+    const wordsPerPart = Math.floor(targetWords / 3);
+    const part1Words = Math.floor(wordsPerPart * 0.9); // Slightly shorter for intro
+    const part2Words = wordsPerPart;
+    const part3Words = Math.floor(wordsPerPart * 1.1); // Slightly longer for climax
+    
+    console.log(`Target: ${videoLength} minutes = ${targetWords} words (${part1Words} + ${part2Words} + ${part3Words} words)`);
 
-**PROLOGUE - The Arrival (500-700 words)**
+    // Part 1: Prologue + Act I
+    const part1Prompt = `Create Part 1 of an epic ${videoLength}-minute YouTube story: "${title}".
+
+**PROLOGUE - The Arrival (${Math.floor(part1Words * 0.2)} words)**
 ${STORY_OUTLINE}
 
 Write an immersive, atmospheric opening that sets the tone and introduces the protagonist's arrival.
 
-**ACT I - First Encounters (2500-3000 words)**
+**ACT I - First Encounters (${Math.floor(part1Words * 0.8)} words)**
 Detail the initial reactions, world-building, and first conflicts. Build atmosphere and intrigue.
 
-TARGET: 3000-3500 words total for Part 1.`;
+TARGET: ${part1Words} words total for Part 1.`;
 
-    // Part 2: Act II (approximately 3500-4000 words, ~12 minutes)
+    // Part 2: Act II
     const part2Prompt = `Continue the epic story "${title}" - Part 2.
 
 You are continuing from Part 1. DO NOT repeat the prologue or Act I.
 
-**ACT II - Conflicts of Ideals (3500-4000 words)**
+**ACT II - Conflicts of Ideals (${part2Words} words)**
 Deep philosophical exploration, character development, rising tensions, and complex moral dilemmas.
 Build towards the climax with escalating conflicts.
 
-TARGET: 3500-4000 words for Part 2.`;
+TARGET: ${part2Words} words for Part 2.`;
 
-    // Part 3: Act III + Epilogue (approximately 3500-4000 words, ~12 minutes)
+    // Part 3: Act III + Epilogue
     const part3Prompt = `Complete the epic story "${title}" - Part 3 (FINAL).
 
 You are continuing from Parts 1 and 2. DO NOT repeat previous acts.
 
-**ACT III - The Great Confrontation (2500-3000 words)**
+**ACT III - The Great Confrontation (${Math.floor(part3Words * 0.8)} words)**
 The ultimate battle or challenge. All forces converge. Epic climax and resolution.
 
-**EPILOGUE - Legacy and Conclusion (1000-1500 words)**
+**EPILOGUE - Legacy and Conclusion (${Math.floor(part3Words * 0.2)} words)**
 Aftermath, lasting impact, and mythic conclusion. Tie everything together meaningfully.
 
-TARGET: 3500-4000 words for Part 3. This is the FINAL part - provide a complete, satisfying conclusion.`;
+TARGET: ${part3Words} words for Part 3. This is the FINAL part - provide a complete, satisfying conclusion.`;
 
     // Add custom story prompt if provided
     let customPrompt = '';
@@ -228,16 +241,18 @@ ABSOLUTELY FORBIDDEN: Do not start with any of these:
 - Any asterisk formatting
 - Any explanatory text
 
-Write ONLY the pure story content that can be read aloud as a voice-over. Start directly with the story narrative, not with titles, headers, or any formatting. Begin immediately with the actual story content - the first word should be part of the story itself, not any description or formatting.
+Write ONLY the pure story content that can be read aloud as a voice-over. Start directly with the story narrative, not with any description or formatting. Begin immediately with the actual story content - the first word should be part of the story itself, not any description or formatting.
 
 TTS REQUIREMENTS:
 - Write in natural, flowing prose that sounds natural when spoken
 - Use proper punctuation for natural pauses and intonation
 - Write dialogue in natural speech patterns
-- Keep it concise but complete - 150-200 words MAXIMUM`;
+- Keep sentences varied in length for natural rhythm
+- Build tension and atmosphere through word choice and pacing`;
 
     // Generate Part 1 (Prologue + Act I)
     console.log('Generating Part 1 (Prologue + Act I)...');
+    showProgress('Generating Part 1: Prologue + Act I...');
     const response1 = await callReplicateAPI({
         version: "anthropic/claude-3.7-sonnet",
         input: {
@@ -248,11 +263,13 @@ TTS REQUIREMENTS:
             repetition_penalty: 1.1
         }
     });
+    console.log('Part 1 generated successfully');
     const part1Clean = cleanScriptForTTS(response1.output.join(''));
     parts.push(part1Clean);
     
     // Generate Part 2 (Act II)
     console.log('Generating Part 2 (Act II)...');
+    showProgress('Generating Part 2: Act II...');
     const part2FullPrompt = part2Prompt + customPrompt + `\n\nContext from Part 1:\n${part1Clean.substring(0, 1000)}...` + formattingRules;
     const response2 = await callReplicateAPI({
         version: "anthropic/claude-3.7-sonnet",
@@ -264,11 +281,13 @@ TTS REQUIREMENTS:
             repetition_penalty: 1.1
         }
     });
+    console.log('Part 2 generated successfully');
     const part2Clean = cleanScriptForTTS(response2.output.join(''));
     parts.push(part2Clean);
     
     // Generate Part 3 (Act III + Epilogue)
     console.log('Generating Part 3 (Act III + Epilogue)...');
+    showProgress('Generating Part 3: Act III + Epilogue...');
     const part3FullPrompt = part3Prompt + customPrompt + `\n\nContext from Part 2:\n${part2Clean.substring(0, 1000)}...` + formattingRules;
     const response3 = await callReplicateAPI({
         version: "anthropic/claude-3.7-sonnet",
@@ -280,6 +299,7 @@ TTS REQUIREMENTS:
             repetition_penalty: 1.1
         }
     });
+    console.log('Part 3 generated successfully');
     const part3Clean = cleanScriptForTTS(response3.output.join(''));
     parts.push(part3Clean);
     
@@ -470,62 +490,55 @@ async function audioBufferToBlob(audioBuffer) {
 }
 
 async function generateVoiceOver(script) {
-    // Split script into segments if needed
+    // Split script into segments if needed (AI33.pro handles up to ~5000 chars)
     const segments = splitScriptForVoiceOver(script);
-    console.log(`Script split into ${segments.length} segments`);
+    console.log(`🎤 Script split into ${segments.length} segments for AI33.pro voice generation`);
     
-    if (segments.length === 1) {
-        // Single segment - use original method
-        const response = await callReplicateAPI({
-            version: "minimax/speech-02-turbo",
-            input: {
-                text: script,
-                voice_id: "Patient_Man",
-                pitch: -1,
-                speed: 1,
-                volume: 1,
-                bitrate: 128000,
-                channel: "mono",
-                emotion: "fearful",
-                sample_rate: 32000,
-                language_boost: "English",
-                english_normalization: true
-            }
-        });
-        return response.output;
-    }
-    
-    // Multiple segments - generate in parallel
+    // Use AI33.pro (ElevenLabs) for all voice generation
     const voicePromises = segments.map((segment, index) => {
-        console.log(`Generating voice for segment ${index + 1}/${segments.length}`);
-        return callReplicateAPI({
-            version: "minimax/speech-02-turbo",
-            input: {
+        console.log(`🎵 Generating voice segment ${index + 1}/${segments.length} with AI33.pro...`);
+        return fetch(`${API_BASE_URL}/generate-voice-ai33`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
                 text: segment,
-                voice_id: "Patient_Man",
-                pitch: -1,
-                speed: 1,
-                volume: 1,
-                bitrate: 128000,
-                channel: "mono",
-                emotion: "fearful",
-                sample_rate: 32000,
-                language_boost: "English",
-                english_normalization: true
-            }
-        });
+                voiceId: 'zNsotODqUhvbJ5wMG7Ei', // Charles voice ID
+                speed: 0.70, // Slow speed for dramatic storytelling
+                stability: 0.50, // More stable
+                similarity: 0.75 // High similarity
+            })
+        }).then(res => {
+            if (!res.ok) throw new Error(`Voice generation failed: ${res.status}`);
+            return res.json();
+        }).then(data => data.audioUrl);
     });
     
     // Wait for all voice generations to complete
-    const responses = await Promise.all(voicePromises);
-    const audioUrls = responses.map(response => response.output);
+    const audioUrls = await Promise.all(voicePromises);
     
-    // Store segments for concatenation
-    currentAudioSegments = audioUrls;
+    console.log(`✅ Voice generation completed! Generated ${audioUrls.length} audio segments`);
+    console.log('🎵 All audio URLs:', audioUrls);
     
-    // Concatenate all segments into one audio file
-    const concatenatedAudioUrl = await concatenateAudioSegments(audioUrls);
-    return concatenatedAudioUrl;
+    // NOW CONCATENATE ALL AUDIO SEGMENTS ON THE SERVER
+    console.log('🔧 Sending all audio segments to server for concatenation...');
+    const concatResponse = await fetch(`${API_BASE_URL}/concatenate-audio`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioUrls })
+    });
+    
+    if (!concatResponse.ok) {
+        throw new Error(`Audio concatenation failed: ${concatResponse.status}`);
+    }
+    
+    const concatResult = await concatResponse.json();
+    console.log('🎉 Audio concatenation complete! Combined audio URL:', concatResult.audioUrl);
+    
+    // Store the concatenated audio URL
+    currentAudioSegments = audioUrls; // Keep original segments as backup
+    
+    // Return the CONCATENATED audio URL for display on dashboard
+    return concatResult.audioUrl;
 }
 
 async function generateCinematicPrompt(title) {
@@ -626,7 +639,7 @@ async function generateImage(title, script) {
     const cinematicPrompt = await generateCinematicPrompt(title);
     
     // Add technical specifications to the prompt
-    const finalPrompt = `${cinematicPrompt}. Cinematic composition, 16:9 ratio, extremely detailed and realistic, high quality, 1920x1080 resolution.`;
+    const finalPrompt = `NO TEXT OR WRITING OF ANY KIND. ${cinematicPrompt}. Cinematic composition, 16:9 ratio, extremely detailed and realistic, high quality, 1920x1080 resolution. Pure visual imagery without any text, words, letters, signs, or written elements whatsoever`;
 
     const response = await callReplicateAPI({
         version: "bytedance/seedream-4",
@@ -678,29 +691,43 @@ async function pollForCompletion(predictionId) {
     const maxAttempts = 60; // 5 minutes max
     let attempts = 0;
 
+    console.log(`Starting to poll prediction ${predictionId}...`);
+
     while (attempts < maxAttempts) {
-        const response = await fetch(`${API_BASE_URL}/predictions/${predictionId}`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/predictions/${predictionId}`);
 
-        if (!response.ok) {
-            throw new Error(`Failed to check prediction status: ${response.status}`);
+            if (!response.ok) {
+                throw new Error(`Failed to check prediction status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            const prediction = result.data;
+            console.log(`Prediction ${predictionId} status: ${prediction.status} (attempt ${attempts + 1}/${maxAttempts})`);
+
+            if (prediction.status === 'succeeded') {
+                console.log(`Prediction ${predictionId} completed successfully!`);
+                return prediction;
+            } else if (prediction.status === 'failed') {
+                throw new Error(`Prediction failed: ${prediction.error || 'Unknown error'}`);
+            }
+
+            // Wait 5 seconds before next poll
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            attempts++;
+        } catch (error) {
+            console.log(`Polling error on attempt ${attempts + 1}: ${error.message}`);
+            if (attempts >= maxAttempts - 1) {
+                throw error;
+            }
+            // Wait a bit longer on error
+            await new Promise(resolve => setTimeout(resolve, 10000));
+            attempts++;
         }
-
-        const result = await response.json();
-        if (!result.success) {
-            throw new Error(result.error);
-        }
-
-        const prediction = result.data;
-
-        if (prediction.status === 'succeeded') {
-            return prediction;
-        } else if (prediction.status === 'failed') {
-            throw new Error(`Prediction failed: ${prediction.error || 'Unknown error'}`);
-        }
-
-        // Wait 5 seconds before next poll
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        attempts++;
     }
 
     throw new Error('Prediction timed out after 5 minutes');
@@ -777,11 +804,11 @@ function displayVideo(videoDataUrl) {
 }
 
 // New multi-image workflow functions
-async function generateImages(script, title) {
+async function generateImages(script, title, systemPrompt = '') {
     const response = await fetch(`${API_BASE_URL}/generate-images`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ script, title })
+        body: JSON.stringify({ script, title, systemPrompt })
     });
     
     if (!response.ok) {
@@ -865,18 +892,16 @@ async function generateVideoFromImages() {
         showProgress();
         updateProgress(75, 'Generating final video with multiple images...');
         
-        // Send audio segments if available, otherwise send the URL
-        const audioData = currentAudioSegments && currentAudioSegments.length > 0 
-            ? { audioSegments: currentAudioSegments, audioUrl: null }
-            : { audioSegments: null, audioUrl: currentAudioUrl };
+        // Use the already-concatenated audio URL
+        console.log('🎬 Using concatenated audio URL:', currentAudioUrl);
         
         const videoData = await generateFinalVideo(
             currentImages, 
-            audioData.audioUrl, 
+            currentAudioUrl, 
             currentScript, 
             videoTitleInput.value.trim(), 
             currentTimestamp,
-            audioData.audioSegments
+            null // No need to send segments, audio is already concatenated
         );
         
         // Handle both base64 video and video path
@@ -931,6 +956,16 @@ function downloadAudio() {
 
 // Updated generateFinalVideo function for multiple images
 async function generateFinalVideo(images, audioUrl, script, title, timestamp, audioSegments = null) {
+    console.log('🎬 Sending video generation request to server:', { 
+        imagesCount: images.length, 
+        audioUrl: audioUrl ? 'provided' : 'none', 
+        audioSegmentsCount: audioSegments ? audioSegments.length : 0,
+        audioSegments: audioSegments,
+        script: script.substring(0, 100) + '...',
+        title,
+        timestamp 
+    });
+    
     const response = await fetch(`${API_BASE_URL}/generate-video`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

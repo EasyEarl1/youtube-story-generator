@@ -4,6 +4,7 @@ node_modules/
 # Environment variables
 .env
 config.local.js
+config.js
 
 # Media files
 *.mp4

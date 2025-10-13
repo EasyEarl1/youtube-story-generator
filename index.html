@@ -25,6 +25,16 @@
                     <label for="storyPrompt">Story Style & Prompt (Optional)</label>
                     <textarea id="storyPrompt" placeholder="Describe the style, tone, or specific elements you want in your story (e.g., 'Mysterious, dark atmosphere with supernatural elements', 'Light-hearted adventure with humor', 'Historical mystery with period details')" rows="3"></textarea>
                 </div>
+                <div class="input-group">
+                    <label for="videoLength">Video Length (minutes)</label>
+                    <input type="number" id="videoLength" placeholder="Enter desired length (e.g., 20, 30, 40)" value="30" min="1" max="60" />
+                    <small style="color: #888; font-size: 12px; margin-top: 5px; display: block;">Recommended: 20-40 minutes for full storytelling</small>
+                </div>
+                <div class="input-group">
+                    <label for="imageSystemPrompt">Image Generation System Prompt</label>
+                    <textarea id="imageSystemPrompt" placeholder="This prompt will be added to all image generations. Leave blank for default Elden Ring cinematic style." rows="4"></textarea>
+                    <small style="color: #888; font-size: 12px; margin-top: 5px; display: block;">Default: Dark fantasy, cinematic lighting, painterly, Unreal Engine render, volumetric fog, golden leaves, etc.</small>
+                </div>
                 <button id="generateBtn" class="generate-btn">
                     <i class="fas fa-magic"></i>
                     Generate Story Video
